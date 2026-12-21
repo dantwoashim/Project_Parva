@@ -77,6 +77,9 @@ def month(year: int, month: int) -> dict[str, Any]:
             "start_ad": first.isoformat(),
             "end_ad": last.isoformat(),
             "start_weekday": first.weekday(),
+            "weekends": [
+                d.isoformat() for i in range(count) if holidays.public_weekend(d := first + timedelta(days=i))
+            ],
             "holidays": rows,
             "coverage": holidays.coverage(year),
         },
@@ -111,8 +114,12 @@ def coverage(bs_year: int) -> dict[str, Any]:
 
 
 @router.get("/working-day")
-def working_day(ad: date, weekend: Literal["sat", "fri-sat"] = "sat", scope: str = "national") -> dict[str, Any]:
-    selected = holidays.FRIDAY_SATURDAY if weekend == "fri-sat" else holidays.SATURDAY
+def working_day(
+    ad: date, weekend: Literal["public", "sat", "fri-sat", "sat-sun"] = "public", scope: str = "national"
+) -> dict[str, Any]:
+    selected = {"sat": holidays.SATURDAY, "fri-sat": holidays.FRIDAY_SATURDAY, "sat-sun": frozenset({5, 6})}.get(
+        weekend
+    )
     result = holidays.evaluate(ad, weekend=selected, scope=scope)
     following = holidays.next_working_day(ad, weekend=selected, scope=scope)
     return ok(

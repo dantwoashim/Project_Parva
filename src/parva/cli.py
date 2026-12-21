@@ -6,7 +6,7 @@ parva month 2083 6
 parva holidays 2083 [--scope all]
 parva festival dashain [--year 2026]
 parva audit 2026
-parva check payroll.csv [--bs]        # flag rows that are invalid, holidays, Saturdays or ungazetted
+parva check payroll.csv [--bs]        # flag rows that are invalid, holidays, weekends or ungazetted
 """
 
 from __future__ import annotations
@@ -44,8 +44,9 @@ def cmd_month(a: argparse.Namespace) -> None:
     print("   " * ((first.weekday() + 1) % 7), end="")
     for day in range(1, n + 1):
         d = bs.to_ad(a.year, a.month, day)
-        mark = "*" if holidays.on(d) else " "
+        mark = "*" if holidays.on(d) else "+" if holidays.public_weekend(d) else " "
         print(f"{day:2d}{mark}", end="\n" if d.weekday() == 5 else "")
+    print("\n+ weekly holiday", end="")
     print("\n* gazetted national holiday" if holidays.source(a.year) else "\n(no gazette for this year)")
 
 

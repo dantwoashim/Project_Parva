@@ -4,7 +4,7 @@ import { useRef, useState, useEffect } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { CaretLeft, CaretRight, ArrowRight } from "@phosphor-icons/react";
 import { useL, Close, Coverage, Share, Status } from "../ui";
-import { month, convert, plus, enMonths, neMonths } from "../dates";
+import { weekend, sundayOff, month, convert, plus, enMonths, neMonths } from "../dates";
 import { events, localName, onDay, national } from "../records";
 import { Holiday } from "./Holidays";
 import { useParva } from "../api";
@@ -14,8 +14,8 @@ export function Grid({ y, m, mini = false, adFirst = false, select, selected }) 
     go = useNavigate();
   return (
     <div className={"days " + (mini ? "smallGrid" : "")}>
-      {(ne ? "आइ सोम मङ्गल बुध बिहि शुक्र शनि" : "Sun Mon Tue Wed Thu Fri Sat").split(" ").map((x) => (
-        <small key={x}>{x}</small>
+      {(ne ? "आइ सोम मङ्गल बुध बिहि शुक्र शनि" : "Sun Mon Tue Wed Thu Fri Sat").split(" ").map((x, index) => (
+        <small className={index === 0 && sundayOff(a.start) && sundayOff(a.end) ? "weekend" : ""} key={x}>{x}</small>
       ))}
       {Array.from({ length: a.length }, (_, i) => {
         const ad = plus(a.start, i),
@@ -28,13 +28,13 @@ export function Grid({ y, m, mini = false, adFirst = false, select, selected }) 
             key={ad}
             style={i ? {} : { gridColumnStart: a.dow + 1 }}
             aria-current={ad === now ? "date" : undefined}
-            aria-label={[bs(ad), fmt(ad), title].filter(Boolean).join(", ")}
+            aria-label={[bs(ad), fmt(ad), weekend(ad) && t("Weekly holiday", "साप्ताहिक बिदा"), title].filter(Boolean).join(", ")}
             onClick={() => (select ? select(ad) : go("/calendar/" + y + "/" + m + "?date=" + ad))}
             className={[
               "day",
               ad === now ? "today" : "",
               ad === selected ? "chosen" : "",
-              (a.dow + i) % 7 === 6 ? "sat" : "",
+              weekend(ad) ? "weekend" : "",
               hol ? "holiday" : "",
               list.length ? "marked" : "",
             ].join(" ")}
@@ -88,12 +88,12 @@ function DayInfo({ day, close }) {
         {rows.map((h) => (
           <Holiday key={h.id} h={h} />
         ))}
-        {!rows.length && (
+        {!rows.length && !weekend(day) && (
           <p>
             {t("No holiday recorded. Working status is unconfirmed.", "बिदा उल्लेख छैन। कार्यदिन पुष्टि भएको छैन।")}
           </p>
         )}
-        {new Date(day).getUTCDay() === 6 && <p>{t("Saturday weekend", "शनिबारको बिदा")}</p>}
+        {weekend(day) && <p>{t("Weekly holiday for public offices", "सरकारी कार्यालयमा साप्ताहिक बिदा")}</p>}
         <div className="line">
           <Link to={"/convert?ad=" + day}>
             {t("Convert", "रूपान्तरण")} <ArrowRight />

@@ -78,7 +78,7 @@ def review(dates: Iterable[str], force_bs: bool = False, *, scope: str = "nation
             continue
         flags = [row["id"] for row in result.holidays]
         if result.weekend:
-            flags.append("saturday")
+            flags.append("sunday" if result.day.weekday() == 6 else "saturday")
         if result.working is None:
             flags.append(result.reason)
         output.append(

@@ -137,3 +137,24 @@ def test_festival_deep_links_match_reviewed_notice(festival, year, expected, bs)
     assert get("/v1/convert", ad=expected)["data"]["bs"]["text"] == bs
     upcoming = get("/v1/upcoming", ad="2026-12-21", count=10)["data"]
     assert any(event["id"] == festival and event["start"] == expected for event in upcoming)
+
+
+def test_public_weekends_follow_notice_and_allow_overrides() -> None:
+    for day, off in [
+        ("2022-06-12", True),
+        ("2022-06-19", False),
+        ("2026-04-05", False),
+        ("2026-04-12", True),
+        ("2026-12-27", True),
+        ("2026-12-28", False),
+    ]:
+        row = client.get(f"/v1/working-day?ad={day}").json()["data"]
+        assert row["weekend"] is off
+        if off:
+            assert row["working"] is False
+    assert not client.get("/v1/working-day?ad=2026-12-27&weekend=sat").json()["data"]["weekend"]
+    assert "2026-12-27" in client.get("/v1/month/2083/9").json()["data"]["weekends"]
+    row = client.post("/v1/check", content="date\n2026-12-27\n", headers={"content-type": "text/csv"}).json()["data"][
+        "rows"
+    ][0]
+    assert "sunday" in row["flags"] and "saturday" not in row["flags"]

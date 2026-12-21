@@ -12,7 +12,7 @@ import {
 } from "@phosphor-icons/react";
 import { useParva } from "../api";
 import { useL, Status } from "../ui";
-import { convert, digits, enMonths, neMonths } from "../dates";
+import { weekend, convert, digits, enMonths, neMonths } from "../dates";
 import { national, events, onDay, localName } from "../records";
 import { Grid } from "./Month";
 import { Converter } from "./Convert";
@@ -24,7 +24,6 @@ export default function Today() {
     a = p.data;
   const holiday = events.find((h) => national(h) && h.ad > now);
   const current = onDay(now).find(national);
-  const saturday = new Date(now).getUTCDay() === 6;
   const lunar = a && t(a.tithi_name, tithi(a));
   return (
     <div className="dashboard">
@@ -100,8 +99,8 @@ export default function Today() {
           <p>
             {current
               ? t(current.name, localName(current))
-              : saturday
-                ? t("Saturday · Weekend", "शनिबार · साप्ताहिक बिदा")
+              : weekend(now)
+                ? t("Weekly holiday for public offices", "सरकारी कार्यालयमा साप्ताहिक बिदा")
                 : t("No confirmed national closure found", "देशभर बिदा भएको पुष्टि छैन")}
           </p>
           <small>

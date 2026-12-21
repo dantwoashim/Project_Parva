@@ -21,6 +21,7 @@ export default function Review() {
           none: "छैन",
           complete: "पूर्ण",
           saturday: "शनिबार",
+          sunday: "आइतबार",
           incomplete_holiday_coverage: "अभिलेख अपूर्ण",
           no_gazette: "सूचना छैन",
           unverified_holiday: "बिदा पुष्टि छैन",

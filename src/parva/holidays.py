@@ -17,6 +17,10 @@ from .evidence import read_data
 
 SATURDAY = frozenset({5})
 FRIDAY_SATURDAY = frozenset({4, 5})
+SUNDAY_PERIODS = tuple(
+    (date.fromisoformat(p["from"]), date.fromisoformat(p["until"]) if p["until"] else date.max)
+    for p in read_data("weekends.json")["sundays"]
+)
 MAX_SEARCH_DAYS = 370
 MAX_INTERVAL_DAYS = 3660
 
@@ -131,13 +135,17 @@ def on(day: date, scope: str = "national") -> list[Holiday]:
     ]
 
 
-def evaluate(day: date, *, weekend: frozenset[int] = SATURDAY, scope: str = "national") -> WorkingDay:
+def public_weekend(day: date) -> bool:
+    return day.weekday() == 5 or (day.weekday() == 6 and any(start <= day < end for start, end in SUNDAY_PERIODS))
+
+
+def evaluate(day: date, *, weekend: frozenset[int] | None = None, scope: str = "national") -> WorkingDay:
     validate_scope(scope)
-    if any(type(value) is not int or not 0 <= value <= 6 for value in weekend):
+    if weekend is not None and any(type(value) is not int or not 0 <= value <= 6 for value in weekend):
         raise ValueError("Weekend values must be weekday integers from 0 to 6.")
     year = bs.to_bs(day).year
     matches = tuple(on(day, scope))
-    is_weekend = day.weekday() in weekend
+    is_weekend = public_weekend(day) if weekend is None else day.weekday() in weekend
     if is_weekend:
         working, reason = False, "weekend"
     elif any(row.get("review") == "source_checked" for row in matches):
@@ -151,12 +159,12 @@ def evaluate(day: date, *, weekend: frozenset[int] = SATURDAY, scope: str = "nat
     return WorkingDay(day, working, reason, source(year), coverage(year), is_weekend, matches)
 
 
-def is_working_day(day: date, *, weekend: frozenset[int] = SATURDAY, scope: str = "national") -> bool | None:
+def is_working_day(day: date, *, weekend: frozenset[int] | None = None, scope: str = "national") -> bool | None:
     """True, False, or None when evidence cannot establish a working-day answer."""
     return evaluate(day, weekend=weekend, scope=scope).working
 
 
-def _search(day: date, direction: int, weekend: frozenset[int], scope: str) -> date | None:
+def _search(day: date, direction: int, weekend: frozenset[int] | None, scope: str) -> date | None:
     validate_scope(scope)
     bs.to_bs(day)
     for _ in range(MAX_SEARCH_DAYS):
@@ -171,15 +179,17 @@ def _search(day: date, direction: int, weekend: frozenset[int], scope: str) -> d
     return None
 
 
-def next_working_day(day: date, *, weekend: frozenset[int] = SATURDAY, scope: str = "national") -> date | None:
+def next_working_day(day: date, *, weekend: frozenset[int] | None = None, scope: str = "national") -> date | None:
     return _search(day, 1, weekend, scope)
 
 
-def previous_working_day(day: date, *, weekend: frozenset[int] = SATURDAY, scope: str = "national") -> date | None:
+def previous_working_day(day: date, *, weekend: frozenset[int] | None = None, scope: str = "national") -> date | None:
     return _search(day, -1, weekend, scope)
 
 
-def working_days(start: date, end: date, *, weekend: frozenset[int] = SATURDAY, scope: str = "national") -> int | None:
+def working_days(
+    start: date, end: date, *, weekend: frozenset[int] | None = None, scope: str = "national"
+) -> int | None:
     """Count an inclusive interval, or return None if any decision is unknown."""
     span = (end - start).days + 1
     if not 1 <= span <= MAX_INTERVAL_DAYS:

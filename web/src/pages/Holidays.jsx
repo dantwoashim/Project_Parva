@@ -95,6 +95,14 @@ export default function Holidays() {
           </a>
         )}
       </div>
+      {year >= 2082 && (
+        <p>
+          <a href="https://daorasuwa.moha.gov.np/post/sa-lka-sa-ra-vajana-ka-b-tha-2">
+            {t("Public offices close on Saturdays and Sundays from 6 April 2026.", "२०८२ चैत २३ देखि सरकारी कार्यालयमा शनिबार र आइतबार बिदा हुन्छ।")}
+          </a>{" "}
+          {t("Lists and downloads exclude regular weekends.", "सूची र डाउनलोडमा नियमित साप्ताहिक बिदा समावेश छैनन्।")}
+        </p>
+      )}
       <Coverage />
       {rows.map((h) => (
         <Holiday key={h.id + h.ad} h={h} />

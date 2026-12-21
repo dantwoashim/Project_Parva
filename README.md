@@ -15,7 +15,7 @@ Parva converts Bikram Sambat and Gregorian dates, exposes recorded holidays, and
 | BS / AD conversion | Community month table for BS 2000–2095. Matches all 72 months in the preserved BS 2078–2083 reference fixture. Years from 2084 are provisional. |
 | Holiday records | Archived annual MoHA notices for BS 2078–2083. Coverage is partial in every year. |
 | Source review | BS 2083 records and BS 2082 Dashain/Tihar spans checked against PDF page images. Older rows retain their earlier review state. |
-| Working-day review | `true`, `false`, or `null` (unknown). Incomplete evidence never establishes a working day. A Saturday weekend is an explicit policy default. |
+| Working-day review | `true`, `false`, or `null` (unknown). Incomplete evidence never establishes a working day. Public offices observe Saturdays and, from [6 April 2026](https://daorasuwa.moha.gov.np/post/sa-lka-sa-ra-vajana-ka-b-tha-2), Sundays. The [2022 trial](https://kathmandupost.com/national/2022/06/06/government-rolls-back-sunday-holiday-rule) is included. Use `weekend=sat`, `sat-sun` or `fri-sat` for fixed schedules. Named holiday lists and exports exclude recurring weekends. |
 | Festival calculations | Astronomical estimates, compared with historical records where available. Historical agreement is not a forecast guarantee. |
 | Calendar subscription | Source-reviewed closures only. Observances and unreviewed rows are excluded. |
 

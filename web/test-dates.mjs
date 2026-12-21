@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { month, convert, plus, calendarFile, latin } from "./src/dates.js";
+import { weekend, month, convert, plus, calendarFile, latin } from "./src/dates.js";
+assert.equal(weekend("2026-04-05"), false);
+assert.equal(weekend("2026-04-12"), true);
+assert.equal(weekend("2026-12-27"), true);
+assert.equal(weekend("2026-12-28"), false);
+assert.equal(weekend("2022-06-12"), true);
+assert.equal(weekend("2022-06-19"), false);
 let total = 0,
   prev;
 for (let y = 2000; y <= 2095; y++)

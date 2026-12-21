@@ -1,4 +1,10 @@
 import table from "../../src/parva/data/bs_months.json" with { type: "json" };
+import policy from "../../src/parva/data/weekends.json" with { type: "json" };
+export const sundayOff = (ad) => policy.sundays.some((p) => ad >= p.from && (!p.until || ad < p.until));
+export function weekend(ad) {
+  const dow = new Date(ad).getUTCDay();
+  return dow === 6 || (dow === 0 && sundayOff(ad));
+}
 export const enMonths =
   "Baishakh Jestha Ashadh Shrawan Bhadra Ashwin Kartik Mangsir Poush Magh Falgun Chaitra".split(" ");
 export const neMonths = "वैशाख जेठ असार साउन भदौ असोज कात्तिक मंसिर पुस माघ फागुन चैत".split(" ");
