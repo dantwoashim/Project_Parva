@@ -121,3 +121,19 @@ def test_archive_bridge(monkeypatch):
     assert public.get("/v4/api/private").status_code == 404
     assert public.post("/v3/api/calendar/convert").status_code == 404
     assert public.post("/v3/api/compliance/evaluate-date", content=b"x" * 1048577).status_code == 413
+
+
+@pytest.mark.parametrize(
+    ("festival", "year", "expected", "bs"),
+    [
+        ("yomari-punhi", 2026, "2026-12-24", "2083-09-09"),
+        ("maghe-sankranti", 2027, "2027-01-15", "2083-10-01"),
+    ],
+)
+def test_festival_deep_links_match_reviewed_notice(festival, year, expected, bs):
+    row = get(f"/v1/festivals/{festival}", year=year)
+    assert row["data"]["start"] == row["data"]["gazette"] == expected
+    assert row["source"] == "moha-2083"
+    assert get("/v1/convert", ad=expected)["data"]["bs"]["text"] == bs
+    upcoming = get("/v1/upcoming", ad="2026-12-21", count=10)["data"]
+    assert any(event["id"] == festival and event["start"] == expected for event in upcoming)

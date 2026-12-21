@@ -522,7 +522,7 @@ footer span {
 .event:hover {
   background: var(--tint);
 }
-.event img {
+.event .festivalArt {
   border-radius: 13px;
 }
 .event strong {
@@ -760,7 +760,7 @@ dialog .record > * {
   gap: 5%;
   margin: 35px 0;
 }
-.feature img {
+.feature .festivalArt {
   width: 100%;
   aspect-ratio: 1.25;
   object-fit: cover;
@@ -884,7 +884,7 @@ html[lang="ne"] :is(h1, h2, h3, .event strong) {
     grid-template-columns: 1fr;
     gap: 22px;
   }
-  .feature img {
+  .feature .festivalArt {
     max-height: 275px;
   }
   .brand {
@@ -978,7 +978,7 @@ html[lang="ne"] :is(h1, h2, h3, .event strong) {
     gap: 11px;
     padding: 13px 0;
   }
-  .event img {
+  .event .festivalArt {
     width: 58px;
     height: 58px;
   }
@@ -1094,7 +1094,7 @@ html[lang="ne"] :is(h1, h2, h3, .event strong) {
   .search {
     min-width: 100%;
   }
-  .feature img {
+  .feature .festivalArt {
     max-height: 180px;
   }
   .feature .row {
@@ -1148,5 +1148,87 @@ html[lang="ne"] :is(h1, h2, h3, .event strong) {
       opacity: 0.3;
       transform: translateY(4px);
     }
+  }
+}
+.motif {
+  background: repeating-radial-gradient(circle at center, #ffffff10 0 2px, transparent 2px 11px), #954731;
+  color: #ffe6b1;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 62px;
+}
+.motif svg {
+  height: 58%;
+  width: 58%;
+  filter: drop-shadow(0 3px 6px #0002);
+}
+.motif.tone1 {
+  background-color: #226557;
+}
+.motif.tone2 {
+  background-color: #414774;
+}
+.motif.tone3 {
+  background-color: #874a61;
+}
+.feature .motif {
+  height: auto;
+  min-height: 175px;
+}
+.feature .motif svg {
+  width: 46%;
+  height: 46%;
+}
+@media (max-width: 600px) {
+  .sheet .day {
+    align-content: center;
+  }
+  .event .festivalArt {
+    width: 54px;
+    height: 54px;
+  }
+  .event small {
+    line-height: 1.45;
+  }
+  .hero h1 {
+    max-width: 84%;
+    text-wrap: balance;
+  }
+  .controls select {
+    padding-left: 5px;
+  }
+}
+@media (min-width: 851px) {
+  .hero h1 {
+    max-width: 78%;
+    text-wrap: balance;
+  }
+}
+@media (min-width: 851px) and (max-width: 950px) {
+  header nav a {
+    font-size: 0.8rem;
+    padding: 9px 7px;
+  }
+}
+@media (max-width: 380px) {
+  .hero h1 {
+    font-size: 1.5rem;
+  }
+  .hero {
+    background-position:
+      center,
+      72% bottom;
+  }
+  .count {
+    font-size: 0.68rem;
+  }
+  .sunline small {
+    font-size: 0.7rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading {
+    animation: none;
   }
 }

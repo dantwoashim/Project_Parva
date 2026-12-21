@@ -92,3 +92,9 @@ The data check verifies six archived PDF hashes, row conversions, source metadat
 The original research, archived sources and frozen forecast artifacts remain outside this runtime. [Migration notes](docs/MIGRATION.md) identify the boundary. This package does not replace the published legacy API or SDK contracts in place.
 
 Licensed under [AGPL-3.0-or-later](LICENSE), consistent with the repository. Optional dependencies retain their own licenses.
+
+## Calendar and installation
+
+The web build reads the same month tables and notices as the Python package. Build from a full repository checkout with Node 22.12 or later. Run `npm ci`, `npm test` and `npm run build` in `web/`. The test covers every supported day in both directions. After the first online visit over HTTPS, the calendar, holiday records and date converter work offline. Festival calculations, Panchanga, CSV checks and source documents still require a connection. The offline cache excludes API responses and uploads.
+
+The original [legacy snapshot](https://github.com/dantwoashim/Project_Parva/tree/legacy) stays frozen. The [public compatibility service](https://github.com/dantwoashim/Project_Parva/tree/public-api) applies corrections separately. The [festival audit](docs/festival-audit.csv) compares 95 stored entries and one additional resolved entry against available notice records or, where absent, calendar calculations. Of 17 matches to source-reviewed records, 2 needed correction. Another 40 differences need further source review. An unverified comparison alone cannot establish that either date is correct.

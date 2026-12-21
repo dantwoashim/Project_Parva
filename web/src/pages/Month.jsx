@@ -1,7 +1,9 @@
+import { EventRow } from "../EventRow";
+import { tithi } from "../ne";
 import { useRef, useState, useEffect } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { CaretLeft, CaretRight, ArrowRight } from "@phosphor-icons/react";
-import { useL, Close, Coverage, Share } from "../ui";
+import { useL, Close, Coverage, Share, Status } from "../ui";
 import { month, convert, plus, enMonths, neMonths } from "../dates";
 import { events, localName, onDay, national } from "../records";
 import { Holiday } from "./Holidays";
@@ -63,7 +65,10 @@ function DayInfo({ day, close }) {
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       aria-labelledby="selected"
       onClick={(e) => {
         if (e.target === ref.current) close();
@@ -77,7 +82,7 @@ function DayInfo({ day, close }) {
         <p>{fmt(day, true)}</p>
         {p.data && (
           <small>
-            {t("Tithi", "तिथि")} · {p.data.tithi_name} · {p.data.paksha}
+            {t("Tithi", "तिथि")} · {ne ? tithi(p.data) : p.data.tithi_name + " · " + p.data.paksha}
           </small>
         )}
         {rows.map((h) => (
@@ -99,11 +104,33 @@ function DayInfo({ day, close }) {
     </dialog>
   );
 }
+function MonthFestivals({ a }) {
+  const { t, online } = useL();
+  const first = Number(a.start.slice(0, 4)),
+    last = Number(a.end.slice(0, 4));
+  const enabled = (y) => online && y >= 1944 && y <= 2038;
+  const left = useParva(enabled(first) ? "/v1/festivals" : null, { year: first });
+  const right = useParva(first !== last && enabled(last) ? "/v1/festivals" : null, { year: last });
+  const rows = [...(left.data || []), ...(right.data || [])].filter(
+    (f) => f.start >= a.start && f.start <= a.end,
+  );
+  if (!online || !(rows.length || left.loading || right.loading || left.error || right.error)) return null;
+  return (
+    <>
+      <h2 className="heading">{t("Festival dates", "पर्वका मिति")}</h2>
+      <Status loading={left.loading || right.loading} error={left.error || right.error} />
+      {rows.map((f) => (
+        <EventRow key={f.id + f.start} f={f} details />
+      ))}
+    </>
+  );
+}
 export default function Month() {
   const { t, n, ne, now, fmt } = useL(),
     d = convert(now),
     params = useParams(),
     go = useNavigate(),
+    location = useLocation(),
     [q, setQ] = useSearchParams();
   const y = Number(params.year ?? d.y),
     m = Number(params.month ?? d.m),
@@ -123,7 +150,7 @@ export default function Month() {
     const i = m - 1 + delta;
     move(y + Math.floor(i / 12), ((i + 12) % 12) + 1);
   };
-  const select = (day) => go("/calendar/" + y + "/" + m + "?date=" + day, { replace: true });
+  const select = (day) => go("/calendar/" + y + "/" + m + "?date=" + day, { state: { sheet: true } });
   const items = events.filter((h) => h.ad <= a.end && plus(h.ad, h.days - 1) >= a.start),
     day = q.get("date");
   const months = ne ? neMonths : enMonths;
@@ -206,8 +233,13 @@ export default function Month() {
       ))}
       {!items.length && <p>{t("No holiday records for this month.", "यो महिनाको बिदा विवरण छैन।")}</p>}
       <Coverage />
+      <MonthFestivals a={a} />
       {day && day >= a.start && day <= a.end && convert(day) && (
-        <DayInfo key={day} day={day} close={() => setQ({}, { replace: true })} />
+        <DayInfo
+          key={day}
+          day={day}
+          close={() => (location.state?.sheet ? go(-1) : setQ({}, { replace: true }))}
+        />
       )}
     </>
   );

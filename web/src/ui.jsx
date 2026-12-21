@@ -1,3 +1,4 @@
+import { nepaliAD } from "./ne";
 import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
@@ -9,7 +10,6 @@ import {
   Moon,
   DotsThree,
   Flag,
-  FileCsv,
   ArrowSquareOut,
   ShareNetwork,
   Check,
@@ -59,18 +59,23 @@ export function Shell({ children }) {
     more.current?.close();
     window.scrollTo(0, 0);
   }, [loc.pathname]);
+  useEffect(() => {
+    more.current?.close();
+  }, [loc.key]);
   const t = (a, b) => (ne ? b : a),
     n = (x) => (ne ? digits(x) : String(x));
   const fmt = (iso, full = false) =>
-    iso
-      ? new Date(iso + "T12:00Z").toLocaleDateString(ne ? "ne-NP-u-ca-gregory-nu-deva" : "en-GB", {
-          timeZone: "UTC",
-          weekday: full ? "long" : undefined,
-          day: "numeric",
-          month: full ? "long" : "short",
-          year: "numeric",
-        })
-      : "—";
+    ne && iso
+      ? nepaliAD(iso, full)
+      : iso
+        ? new Date(iso + "T12:00Z").toLocaleDateString("en-GB", {
+            timeZone: "UTC",
+            weekday: full ? "long" : undefined,
+            day: "numeric",
+            month: full ? "long" : "short",
+            year: "numeric",
+          })
+        : "—";
   const bs = (x) => {
     const d = typeof x === "string" ? convert(x) : x;
     return d
@@ -236,7 +241,7 @@ export function Status({ loading, error }) {
     <p role="alert">{t(error, "विवरण प्राप्त भएन। इन्टरनेट वा प्रविष्टि जाँच्नुहोस्।")}</p>
   ) : null;
 }
-export function Share({ path, day }) {
+export function Share({ path }) {
   const { t } = useL();
   const [msg, set] = useState("");
   async function share() {

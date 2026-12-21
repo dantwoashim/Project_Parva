@@ -1,3 +1,6 @@
+import { EventRow } from "../EventRow";
+
+import { star, lunarMonth, tithi } from "../ne";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -6,30 +9,13 @@ import {
   MoonStars,
   MapPin,
   CalendarPlus,
-  ArrowUpRight,
 } from "@phosphor-icons/react";
 import { useParva } from "../api";
 import { useL, Status } from "../ui";
 import { convert, digits, enMonths, neMonths } from "../dates";
-import { national, events, onDay, localName, info } from "../records";
+import { national, events, onDay, localName } from "../records";
 import { Grid } from "./Month";
 import { Converter } from "./Convert";
-export function EventRow({ f }) {
-  const { t, time, fmt, bs } = useL();
-  return (
-    <Link className="event" to={"/festivals/" + f.id + "?year=" + f.start.slice(0, 4)}>
-      <img alt="" width="76" height="62" loading="lazy" src={"/festivals/" + f.id + ".webp"} />
-      <div>
-        <strong>{t(f.name, f.name_ne || info[f.id]?.name_nepali)}</strong>
-        <small>
-          {fmt(f.start)} · {bs(f.start)}
-        </small>
-      </div>
-      <span className="count">{time(f.start)}</span>
-      <ArrowUpRight />
-    </Link>
-  );
-}
 export default function Today() {
   const { now, t, ne, n, fmt, bs, time } = useL(),
     d = convert(now);
@@ -39,12 +25,7 @@ export default function Today() {
   const holiday = events.find((h) => national(h) && h.ad > now);
   const current = onDay(now).find(national);
   const saturday = new Date(now).getUTCDay() === 6;
-  const tithis =
-    "प्रतिपदा द्वितीया तृतीया चतुर्थी पञ्चमी षष्ठी सप्तमी अष्टमी नवमी दशमी एकादशी द्वादशी त्रयोदशी चतुर्दशी पूर्णिमा".split(
-      " ",
-    );
-  const phase = a?.paksha === "shukla" ? "शुक्ल" : "कृष्ण";
-  const lunar = a && t(a.tithi_name, phase + " " + (a.tithi === 30 ? "औँसी" : tithis[(a.tithi - 1) % 15]));
+  const lunar = a && t(a.tithi_name, tithi(a));
   return (
     <div className="dashboard">
       <section className="hero">
@@ -134,9 +115,10 @@ export default function Today() {
             <Status {...p} />
             {a && (
               <p>
-                {t("Lunar month", "चन्द्र महिना")} · {a.lunar_month} {a.adhik_month && t("(leap)", "(अधिक)")}
+                {t("Lunar month", "चन्द्र महिना")} · {ne ? lunarMonth(a.lunar_month) : a.lunar_month}{" "}
+                {a.adhik_month && t("(leap)", "(अधिक)")}
                 <br />
-                {t("Nakshatra", "नक्षत्र")} · {a.nakshatra}
+                {t("Nakshatra", "नक्षत्र")} · {ne ? star(a.nakshatra) : a.nakshatra}
                 <br />
                 {t("Calculated for Kathmandu", "काठमाडौंका लागि गणना")}
               </p>

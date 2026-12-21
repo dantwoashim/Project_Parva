@@ -1,9 +1,11 @@
+import FestivalArt from "../FestivalArt";
+import { summaries } from "../ne";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, MagnifyingGlass } from "@phosphor-icons/react";
 import { useParva } from "../api";
 import { useL, Share, Download, Status, Year } from "../ui";
 import { noticeFor, reviewed, pdf, group } from "../records";
-import { EventRow } from "./Today";
+import { EventRow } from "../EventRow";
 function useYear() {
   const { now } = useL(),
     [q, set] = useSearchParams(),
@@ -27,7 +29,7 @@ export function FestivalList() {
     (f) =>
       f.start &&
       (f.name + " " + f.name_ne).toLowerCase().includes(term.trim().toLowerCase()) &&
-      (!filter || (filter === "notice" ? f.gazette : !f.gazette)),
+      (!filter || (filter === "notice" ? f.gazette || noticeFor(f) : !f.gazette && !noticeFor(f))),
   );
   return (
     <>
@@ -58,7 +60,7 @@ export function FestivalList() {
       </div>
       <Status {...list} />
       {rows?.map((f) => (
-        <EventRow key={f.id} f={f} />
+        <EventRow details key={f.id} f={f} />
       ))}
       {rows?.length === 0 && (
         <p>{t("No festivals found. Try another search or year.", "पर्व भेटिएन। अर्को नाम वा वर्ष छान्नुहोस्।")}</p>
@@ -92,7 +94,7 @@ export function FestivalDetail() {
       {f && (
         <>
           <div className="feature">
-            <img key={id} src={"/festivals/" + id + ".webp"} alt="" />
+            <FestivalArt key={id} id={id} />
             <div>
               <small>{t(f.name_nepali, f.name)}</small>
               <h1>{name}</h1>
@@ -148,7 +150,7 @@ export function FestivalDetail() {
               <summary>{t("How this date was chosen", "मिति कसरी तय भयो")}</summary>
               <p>
                 {t("Notice record", "सूचनाको अभिलेख")} ·{" "}
-                {f.gazette ? fmt(f.gazette) : t("No matching record", "अभिलेख भेटिएन")}
+                {checked ? fmt(h.ad) : f.gazette ? fmt(f.gazette) : t("No matching record", "अभिलेख भेटिएन")}
                 <br />
                 {t("Calculated date", "गणना गरिएको मिति")} ·{" "}
                 {f.engine ? fmt(f.engine) : t("Unavailable", "उपलब्ध छैन")}
@@ -160,12 +162,7 @@ export function FestivalDetail() {
                 )}
               </p>
             </details>
-            {ne && (
-              <p>
-                {name} · {f.start && bs(f.start)}।{" "}
-                {t("", "यस पर्वको परिचय र परम्पराको मूल विवरण अङ्ग्रेजीमा उपलब्ध छ।")}
-              </p>
-            )}
+            {ne && <p>{summaries[id]}</p>}
             <details open={!ne} key={String(ne)}>
               <summary>{t("About " + name, "पर्वको परिचय (अङ्ग्रेजी)")}</summary>
               <div lang="en">

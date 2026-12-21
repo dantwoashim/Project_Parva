@@ -5,7 +5,7 @@ import { yearRows, reviewed, localName, group, pdf, aliases, info } from "../rec
 import { convert, plus } from "../dates";
 import release from "../../../src/parva/data/release.json";
 export function Holiday({ h }) {
-  const { t, n, fmt, bs } = useL(),
+  const { t, ne, n, fmt, bs } = useL(),
     id = aliases[h.id] || h.id,
     name = t(h.name, localName(h)),
     end = plus(h.ad, h.days - 1),
@@ -22,7 +22,7 @@ export function Holiday({ h }) {
         </small>
       </div>
       <div>
-        <b>{(h.scopes ?? [h.scope]).map((s) => group(s, t(false, true))).join(", ")}</b>
+        <b>{(h.scopes ?? [h.scope]).map((s) => group(s, ne)).join(", ")}</b>
         <small>
           {!valid
             ? t("Needs source review", "स्रोत जाँच बाँकी")

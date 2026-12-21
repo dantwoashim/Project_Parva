@@ -1,10 +1,31 @@
+import { events, localName } from "../records";
 import { useState } from "react";
 import { queryURL, request } from "../api";
 import { useL, Status } from "../ui";
 export default function Review() {
-  const { t, n, online } = useL(),
+  const { t, n, ne, online } = useL(),
     [result, set] = useState({}),
     [limit, more] = useState(50);
+  const label = (k) => {
+    if (!k) return "—";
+    if (!ne) return k.replaceAll("_", " ");
+    const record = events.find((h) => h.id === k);
+    return record
+      ? localName(record)
+      : {
+          unknown: "पुष्टि छैन",
+          invalid: "अमान्य मिति",
+          working: "कार्यदिन",
+          non_working: "बिदा",
+          partial: "आंशिक",
+          none: "छैन",
+          complete: "पूर्ण",
+          saturday: "शनिबार",
+          incomplete_holiday_coverage: "अभिलेख अपूर्ण",
+          no_gazette: "सूचना छैन",
+          unverified_holiday: "बिदा पुष्टि छैन",
+        }[k] || k;
+  };
   async function submit(e) {
     e.preventDefault();
     const fields = new FormData(e.currentTarget),
@@ -69,9 +90,10 @@ export default function Review() {
                 {r.ad} · {r.bs}
               </span>
               <div>
-                {r.status.replaceAll("_", " ")}
+                {label(r.status)}
                 <small>
-                  {r.error || r.flags.join(", ").replaceAll("_", " ")} · {r.source} · {r.coverage}
+                  {r.error ? t(r.error, "मितिको ढाँचा र सीमा जाँच्नुहोस्") : r.flags.map(label).join(", ")} ·{" "}
+                  {r.source} · {label(r.coverage)}
                 </small>
               </div>
             </article>
