@@ -228,6 +228,20 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
     app = FastAPI(title="Parva", version=VERSION, description="The Nepali calendar, with its sources.")
     app.include_router(router)
 
+    @app.get("/health/ready", include_in_schema=False)
+    def ready() -> dict[str, str]:
+        bs.to_bs(datetime.now(NPT).date())
+        return {"status": "ready", "version": VERSION, "data_sha256": bs.DATA_SHA256}
+
+    hosted = os.environ.get("RENDER_EXTERNAL_HOSTNAME") in {
+        "project-parva.onrender.com",
+        "project-parva-uzy1.onrender.com",
+    }
+    if os.getenv("PARVA_ARCHIVE_ROUTES", "1" if hosted else "0") == "1":
+        from .compat import mount
+
+        mount(app)
+
     @app.exception_handler(ValueError)
     async def invalid_input(request: Request, exc: ValueError) -> JSONResponse:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
@@ -240,7 +254,7 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str) -> FileResponse:
             target = (dist / path).resolve()
-            if not target.is_relative_to(dist) or path == "v1" or path.startswith("v1/"):
+            if not target.is_relative_to(dist) or path.split("/", 1)[0] in {"v1", "v3", "v4", "v5", "health"}:
                 raise HTTPException(404, "Not found")
             if target.is_file():
                 return FileResponse(target, media_type="image/webp" if target.suffix == ".webp" else None)

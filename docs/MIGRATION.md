@@ -13,3 +13,9 @@ The calendar package now lives at the repository root. For the old API, SDKs, de
 ## Evidence
 
 [Research materials](../research/README.md) and [source datasets](../data/) are separate from the versioned [runtime records](../src/parva/data/). Document corrections in the runtime release ledger and retain frozen forecasts and historical fixtures unchanged.
+
+## Production routing
+
+Cloudflare Pages builds `web/` with Node 22, `npm ci && npm run build`, output `dist` and an empty `VITE_API_BASE`. The Pages worker forwards calendar requests and API documentation to `api.prabinghimire1.com.np`. The Render Docker services serve the package and expose `/health/ready` for readiness checks.
+
+Only the two Project Parva Render hosts enable the archive bridge automatically. The bridge forwards the published v3–v5 requests, including POST bodies, to the original public demo service. It excludes credentials and cookies. Avoid sending personal data to the public demo. New calendar requests stay on the current service. Self-hosted installations have the bridge disabled by default. Set `PARVA_ARCHIVE_ROUTES=0` to disable it explicitly.

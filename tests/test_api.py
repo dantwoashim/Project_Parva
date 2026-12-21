@@ -88,3 +88,36 @@ def test_panchanga_audit_sources() -> None:
     a = get("/v1/audit/2026")["data"]
     assert a["compared"] >= 15 and a["agree"] >= a["compared"] - 2
     assert "moha-2083" in get("/v1/sources")["data"]["sources"]
+
+
+def test_readiness_and_api_boundaries(tmp_path, monkeypatch):
+    from parva.api import create_app
+
+    monkeypatch.delenv("RENDER_EXTERNAL_HOSTNAME", raising=False)
+    monkeypatch.delenv("PARVA_ARCHIVE_ROUTES", raising=False)
+    (tmp_path / "index.html").write_text("calendar")
+    local = TestClient(create_app(tmp_path))
+    assert local.get("/health/ready").json()["status"] == "ready"
+    assert local.get("/calendar").text == "calendar"
+    for path in ("/health/missing", "/v3/api/calendar/today", "/v4/api/unknown", "/v5/api/unknown"):
+        assert local.get(path).status_code == 404
+
+
+def test_archive_bridge(monkeypatch):
+    import httpx
+
+    from parva.api import create_app
+
+    async def fake(self, method, url, *, content, headers):
+        assert str(url) == "https://project-parva-public-demo.onrender.com/v3/api/calendar/convert?ad=2026-04-14"
+        assert method == "GET" and "authorization" not in headers and "cookie" not in headers
+        return httpx.Response(200, json={"ok": True}, headers={"set-cookie": "test=1"})
+
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "project-parva.onrender.com")
+    monkeypatch.setattr(httpx.AsyncClient, "request", fake)
+    public = TestClient(create_app())
+    result = public.get("/v3/api/calendar/convert?ad=2026-04-14", headers={"Authorization": "test", "Cookie": "test=1"})
+    assert result.json()["ok"] and "set-cookie" not in result.headers
+    assert public.get("/v4/api/private").status_code == 404
+    assert public.post("/v3/api/calendar/convert").status_code == 404
+    assert public.post("/v3/api/compliance/evaluate-date", content=b"x" * 1048577).status_code == 413
