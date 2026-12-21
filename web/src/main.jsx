@@ -10,12 +10,24 @@ import Holidays from "./pages/Holidays.jsx";
 import Month from "./pages/Month.jsx";
 import Today from "./pages/Today.jsx";
 import "./styles.css";
-import { Shell } from "./ui.jsx";
+import { Shell, useL } from "./ui.jsx";
 
 function NotFound() {
-  return <><h1>Not found</h1><p><Link to="/">Back to today</Link></p></>;
+  const { t } = useL();
+  return (
+    <>
+      <h1>{t("Not found", "फेला परेन")}</h1>
+      <p>
+        <Link to="/">{t("Back to today", "आज फर्कनुहोस्")}</Link>
+      </p>
+    </>
+  );
 }
 
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  window.addEventListener("load", () =>
+    navigator.serviceWorker.register("/sw.js").catch(() => console.warn("Offline mode unavailable")),
+  );
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>

@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 
 export function queryURL(path, params = {}) {
-  const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined && value !== ""));
+  const query = new URLSearchParams(
+    Object.entries(params).filter(([, value]) => value !== undefined && value !== ""),
+  );
   return `${BASE}${path}${query.size ? `?${query}` : ""}`;
 }
 
@@ -27,7 +29,9 @@ export function useParva(path, params = {}) {
     const controller = new AbortController();
     request(url, { signal: controller.signal })
       .then((body) => !controller.signal.aborted && setState({ ...body, url, loading: false }))
-      .catch((error) => !controller.signal.aborted && setState({ url, error: error.message, loading: false }));
+      .catch(
+        (error) => !controller.signal.aborted && setState({ url, error: error.message, loading: false }),
+      );
     return () => controller.abort();
   }, [url]);
   // A changed query must never render a previous date's answer while loading.
@@ -35,7 +39,3 @@ export function useParva(path, params = {}) {
 }
 
 export const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kathmandu" });
-export const fmt = (iso) => iso
-  ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
-  : "Not established";
-export const workingLabel = (working) => working === null ? "Not established" : working ? "Working day" : "Non-working day";

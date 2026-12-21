@@ -1,27 +1,55 @@
-import { useParva } from "../api.js";
-import { Status } from "../ui.jsx";
-
+import { useParva } from "../api";
+import { useL, Status } from "../ui";
 export default function Data() {
-  const result = useParva("/v1/sources");
-  return <>
-    <div className="eyebrow">THE EVIDENCE BEHIND THE DATE</div><h1>Sources & coverage</h1>
-    <p className="intro">Conversion, holiday notices, and astronomical calculations are separate kinds of evidence. A source label identifies where a value came from; it does not certify completeness.</p>
-    <Status {...result} />
-    {result.data && <>
-      <section className="coverage-summary"><h2>What this release establishes</h2>
-        <p>Conversion table: BS {result.data.release.conversion_years.join("–")}. Years from BS {result.data.release.provisional_from} are provisional.</p>
-        <p>Holiday notices: BS {result.data.release.holiday_years.join(", ")}. All years have partial coverage.</p>
-        <ul>{result.data.release.limits.map((limit) => <li key={limit}>{limit}</li>)}</ul>
-        <p className="small muted">Source-page review: {result.data.release.reviewed_on} · Data release {result.data.release.version}</p>
-      </section>
-      <div className="scroll"><table><thead><tr><th>Source</th><th>Evidence & limitations</th><th>Reference</th></tr></thead><tbody>
-        {Object.entries(result.data.sources).map(([id, source]) => <tr key={id}><td className="mono">{id}</td><td>{source.title}<p className="small muted">{source.note}</p></td><td className="small">
-          {source.url && <a href={source.url}>Source document</a>}
-          {source.archive_path && <a href={`https://github.com/dantwoashim/Project_Parva/blob/main/${source.archive_path}`}>Archived PDF</a>}
-          {source.sha256 && <details><summary>SHA-256</summary><code className="hash">{source.sha256}</code></details>}
-        </td></tr>)}
-      </tbody></table></div>
-      <details className="release-details"><summary>Release fingerprint</summary><code className="hash">{result.data.data_sha256}</code><p className="small">{result.version}</p></details>
-    </>}
-  </>;
+  const { t, n } = useL(),
+    r = useParva("/v1/sources"),
+    d = r.data;
+  return (
+    <div className="prose">
+      <h1>{t("Sources & coverage", "स्रोत र विवरण")}</h1>
+      <Status {...r} />
+      {d && (
+        <>
+          <p>
+            {t(
+              "Conversion covers BS 2000–2095. Dates from 2084 are provisional. Holiday records for 2078–2083 are partial. A missing record cannot establish a working day.",
+              "रूपान्तरण वि.सं. २०००–२०९५ सम्म छ। २०८४ देखिका मिति अस्थायी हुन्। २०७८–२०८३ का बिदाको विवरण आंशिक छ। बिदा नदेखिँदैमा कार्यदिन पुष्टि हुँदैन।",
+            )}
+          </p>
+          <h2>{t("Government notices", "सरकारी सूचना")}</h2>
+          {Object.entries(d.sources)
+            .sort(([a], [b]) => b.localeCompare(a))
+            .map(([id, s]) => (
+              <details key={id}>
+                <summary>
+                  {/^moha-\d/.test(id)
+                    ? t("Home Affairs · BS ", "गृह मन्त्रालय · वि.सं. ") + n(id.slice(-4))
+                    : s.title}
+                </summary>
+                <p lang="en">{s.note}</p>
+                {s.url && <a href={s.url}>{t("Original source", "मूल स्रोत")}</a>}
+                {s.archive_path && (
+                  <a href={"https://github.com/dantwoashim/Project_Parva/blob/main/" + s.archive_path}>
+                    {t("Archived PDF", "सुरक्षित पीडीएफ")}
+                  </a>
+                )}
+                {s.sha256 && <code>SHA-256 · {s.sha256}</code>}
+              </details>
+            ))}
+          <details>
+            <summary>
+              {t("Release details", "संस्करण")} · {d.release.version}
+            </summary>
+            <p>{d.release.reviewed_on}</p>
+            {d.release.limits.map((l) => (
+              <p lang="en" key={l}>
+                {l}
+              </p>
+            ))}
+            <code>{d.data_sha256}</code>
+          </details>
+        </>
+      )}
+    </div>
+  );
 }

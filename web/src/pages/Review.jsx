@@ -1,40 +1,86 @@
 import { useState } from "react";
-import { queryURL, request } from "../api.js";
-import { Source, Status } from "../ui.jsx";
-
+import { queryURL, request } from "../api";
+import { useL, Status } from "../ui";
 export default function Review() {
-  const [file, setFile] = useState(null);
-  const [calendar, setCalendar] = useState("ad");
-  const [column, setColumn] = useState("");
-  const [result, setResult] = useState({});
-  async function submit(event) {
-    event.preventDefault();
-    if (!file || file.size > 1048576) {
-      setResult({ error: "Select a UTF-8 CSV file no larger than 1 MiB." });
-      return;
-    }
-    setResult({ loading: true });
+  const { t, n, online } = useL(),
+    [result, set] = useState({}),
+    [limit, more] = useState(50);
+  async function submit(e) {
+    e.preventDefault();
+    const fields = new FormData(e.currentTarget),
+      file = fields.get("file");
+    if (!file.size || file.size > 1048576)
+      return set({ error: t("Choose a CSV up to 1 MiB.", "१ एमआईबी सम्मको फाइल छान्नुहोस्।") });
+    set({ loading: true });
+    more(50);
     try {
-      const response = await request(queryURL("/v1/check", { bs: calendar === "bs", column }), { method: "POST", headers: { "Content-Type": "text/csv" }, body: file });
-      setResult(response);
-    } catch (error) { setResult({ error: error.message }); }
+      set(
+        await request(
+          queryURL("/v1/check", { bs: fields.get("calendar") === "bs", column: fields.get("column").trim() }),
+          { method: "POST", headers: { "Content-Type": "text/csv" }, body: file },
+        ),
+      );
+    } catch (e) {
+      set({ error: e.message });
+    }
   }
-  return <>
-    <div className="eyebrow">CHECK BEFORE YOU IMPORT</div><h1>Review a date file</h1>
-    <p className="intro">Find invalid dates, recorded holidays, and gaps in the available evidence. Each row retains its own source. This review does not approve a payroll run.</p>
-    <form className="review-form" onSubmit={submit}>
-      <label>CSV file<input type="file" accept=".csv,text/csv" required disabled={result.loading} onChange={(event) => { setFile(event.target.files[0]); setResult({}); }} /></label>
-      <div className="row"><label>Dates are in<select value={calendar} disabled={result.loading} onChange={(event) => { setCalendar(event.target.value); setResult({}); }}><option value="ad">Gregorian (AD)</option><option value="bs">Bikram Sambat (BS)</option></select></label>
-        <label>Date column<input placeholder="Auto-detect" value={column} disabled={result.loading} onChange={(event) => { setColumn(event.target.value); setResult({}); }} /></label>
-        <button disabled={result.loading}>{result.loading ? "Reviewing…" : "Review dates"}</button></div>
-      <p className="small muted">UTF-8 · up to 1 MiB / 10,000 rows · YYYY-MM-DD. The file is sent to this server for processing; this application does not persist it.</p>
-    </form><Status {...result} />
-    {result.data && <section aria-live="polite"><h2>{result.data.rows.length} rows · {result.data.to_review} need review</h2>
-      <div className="scroll"><table><thead><tr><th>Input</th><th>AD / BS</th><th>Result</th><th>Evidence</th></tr></thead><tbody>{result.data.rows.map((row,index) => <tr key={index}>
-        <td className="mono">{row.input || "(empty)"}</td><td>{row.ad ?? "—"}<br /><span className="muted">{row.bs}</span></td>
-        <td>{row.status.replaceAll("_", " ")}<p className="small muted">{row.error ?? row.flags.join(", ").replaceAll("_", " ")}</p></td>
-        <td><Source id={row.source} /><p className="small muted">{row.coverage} coverage</p></td>
-      </tr>)}</tbody></table></div>
-    </section>}
-  </>;
+  return (
+    <div className="prose">
+      <h1>{t("Check CSV", "फाइल जाँच")}</h1>
+      <p>
+        {t(
+          "Check dates against holiday records before importing. Upload only the date column. Files are processed on the server and not stored by the app.",
+          "आयातअघि बिदा र मिति जाँच्नुहोस्। मितिको स्तम्भ मात्र पठाउनुहोस्। सर्भरमा जाँचपछि एपले फाइल राख्दैन।",
+        )}
+      </p>
+      <form className="card" onSubmit={submit} onChange={() => set({})}>
+        <fieldset disabled={result.loading}>
+          <label>
+            {t("CSV file", "सीएसभी फाइल")}
+            <input name="file" type="file" accept=".csv,text/csv" required />
+          </label>
+          <label>
+            {t("Calendar", "पात्रो")}
+            <select name="calendar">
+              <option value="ad">{t("Gregorian", "इस्वी संवत्")}</option>
+              <option value="bs">{t("Bikram Sambat", "विक्रम संवत्")}</option>
+            </select>
+          </label>
+          <label>
+            {t("Date column", "मिति स्तम्भ")}
+            <input name="column" placeholder={t("Auto-detect", "स्वतः पहिचान")} />
+          </label>
+          <small>UTF-8 · YYYY-MM-DD · 1 MiB · {t("10,000 rows maximum", "१०,००० पङ्क्तिसम्म")}</small>
+          <button className="primary" disabled={!online}>
+            {t("Check dates", "मिति जाँच्नुहोस्")}
+          </button>
+        </fieldset>
+      </form>
+      <Status {...result} />
+      {result.data && (
+        <>
+          <h2>
+            {n(result.data.to_review)} {t("to review", "जाँच्न बाँकी")}
+          </h2>
+          {result.data.rows.slice(0, limit).map((r, i) => (
+            <article key={i} className="record">
+              <b>{r.input || "—"}</b>
+              <span>
+                {r.ad} · {r.bs}
+              </span>
+              <div>
+                {r.status.replaceAll("_", " ")}
+                <small>
+                  {r.error || r.flags.join(", ").replaceAll("_", " ")} · {r.source} · {r.coverage}
+                </small>
+              </div>
+            </article>
+          ))}
+          {limit < result.data.rows.length && (
+            <button onClick={() => more(limit + 50)}>{t("Show more", "थप हेर्नुहोस्")}</button>
+          )}
+        </>
+      )}
+    </div>
+  );
 }

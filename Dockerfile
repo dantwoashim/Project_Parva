@@ -3,6 +3,7 @@ WORKDIR /build
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ .
+COPY src/parva/data /src/parva/data
 RUN npm run build
 
 FROM python:3.11-slim

@@ -1,70 +1,213 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { todayISO, useParva } from "../api.js";
-import { Coverage, Source, Status } from "../ui.jsx";
-
-const NAMES = ["Baishakh", "Jestha", "Ashadh", "Shrawan", "Bhadra", "Ashwin", "Kartik", "Mangsir", "Poush", "Magh", "Falgun", "Chaitra"];
-const DOW = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-
-const addDays = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-
+import { useRef, useState, useEffect } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { CaretLeft, CaretRight, ArrowRight } from "@phosphor-icons/react";
+import { useL, Close, Coverage, Share } from "../ui";
+import { month, convert, plus, enMonths, neMonths } from "../dates";
+import { events, localName, onDay, national } from "../records";
+import { Holiday } from "./Holidays";
+import { useParva } from "../api";
+export function Grid({ y, m, mini = false, adFirst = false, select, selected }) {
+  const { t, ne, n, now, fmt, bs } = useL(),
+    a = month(y, m),
+    go = useNavigate();
+  return (
+    <div className={"days " + (mini ? "smallGrid" : "")}>
+      {(ne ? "आइ सोम मङ्गल बुध बिहि शुक्र शनि" : "Sun Mon Tue Wed Thu Fri Sat").split(" ").map((x) => (
+        <small key={x}>{x}</small>
+      ))}
+      {Array.from({ length: a.length }, (_, i) => {
+        const ad = plus(a.start, i),
+          list = onDay(ad),
+          hol = list.some(national),
+          title = list.map((h) => t(h.name, localName(h))).join(", ");
+        const secondary = +ad.slice(8);
+        return (
+          <button
+            key={ad}
+            style={i ? {} : { gridColumnStart: a.dow + 1 }}
+            aria-current={ad === now ? "date" : undefined}
+            aria-label={[bs(ad), fmt(ad), title].filter(Boolean).join(", ")}
+            onClick={() => (select ? select(ad) : go("/calendar/" + y + "/" + m + "?date=" + ad))}
+            className={[
+              "day",
+              ad === now ? "today" : "",
+              ad === selected ? "chosen" : "",
+              (a.dow + i) % 7 === 6 ? "sat" : "",
+              hol ? "holiday" : "",
+              list.length ? "marked" : "",
+            ].join(" ")}
+          >
+            <b>{n(adFirst ? secondary : i + 1)}</b>
+            {!mini && (
+              <>
+                <span>{n(adFirst ? i + 1 : secondary)}</span>
+                {title && <em>{title}</em>}
+              </>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+function DayInfo({ day, close }) {
+  const { t, fmt, bs, ne } = useL(),
+    ref = useRef(),
+    rows = onDay(day);
+  const p = useParva("/v1/panchanga", { ad: day });
+  useEffect(() => {
+    const el = ref.current;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      onCancel={close}
+      aria-labelledby="selected"
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <section>
+        <div className="line">
+          <h2 id="selected">{bs(day)}</h2>
+          <Close fn={close} />
+        </div>
+        <p>{fmt(day, true)}</p>
+        {p.data && (
+          <small>
+            {t("Tithi", "तिथि")} · {p.data.tithi_name} · {p.data.paksha}
+          </small>
+        )}
+        {rows.map((h) => (
+          <Holiday key={h.id} h={h} />
+        ))}
+        {!rows.length && (
+          <p>
+            {t("No holiday recorded. Working status is unconfirmed.", "बिदा उल्लेख छैन। कार्यदिन पुष्टि भएको छैन।")}
+          </p>
+        )}
+        {new Date(day).getUTCDay() === 6 && <p>{t("Saturday weekend", "शनिबारको बिदा")}</p>}
+        <div className="line">
+          <Link to={"/convert?ad=" + day}>
+            {t("Convert", "रूपान्तरण")} <ArrowRight />
+          </Link>
+          <Share />
+        </div>
+      </section>
+    </dialog>
+  );
+}
 export default function Month() {
-  const today = useParva("/v1/today");
-  const params = useParams();
-  const navigate = useNavigate();
-  const year = Number(params.year ?? today.data?.bs.year);
-  const month = Number(params.month ?? today.data?.bs.month);
-  const page = useParva(year ? `/v1/month/${year}/${month}` : null);
-  const m = year && page.data?.days ? page.data : null;
-  const todayAD = todayISO();
-  const holidayOn = (ad) => (m.holidays ?? []).filter((h) => { const gap = (new Date(ad) - new Date(h.ad)) / 864e5; return h.closure !== false && gap >= 0 && gap < h.days; });
-  const goYear = (e) => { const y = Number(e.target.value); if (y >= 2000 && y <= 2095 && y !== year) navigate(`/calendar/${y}/${month}`); };
-  const step = (delta) => { const idx = (month - 1 + delta + 12) % 12; navigate(`/calendar/${year + Math.floor((month - 1 + delta) / 12)}/${idx + 1}`); };
-
+  const { t, n, ne, now, fmt } = useL(),
+    d = convert(now),
+    params = useParams(),
+    go = useNavigate(),
+    [q, setQ] = useSearchParams();
+  const y = Number(params.year ?? d.y),
+    m = Number(params.month ?? d.m),
+    a = month(y, m),
+    touch = useRef(),
+    [adFirst, set] = useState(false);
+  if (!a)
+    return (
+      <Link to="/calendar">
+        {t("Outside calendar range. Return to today.", "मिति सीमाबाहिर छ। आज फर्कनुहोस्।")}
+      </Link>
+    );
+  const move = (yr, mo) => {
+    if (month(yr, mo)) go("/calendar/" + yr + "/" + mo);
+  };
+  const step = (delta) => {
+    const i = m - 1 + delta;
+    move(y + Math.floor(i / 12), ((i + 12) % 12) + 1);
+  };
+  const select = (day) => go("/calendar/" + y + "/" + m + "?date=" + day, { replace: true });
+  const items = events.filter((h) => h.ad <= a.end && plus(h.ad, h.days - 1) >= a.start),
+    day = q.get("date");
+  const months = ne ? neMonths : enMonths;
   return (
     <>
-      <h1>{m ? `${NAMES[month - 1]} ${year}` : "Calendar"}</h1>
-      <Status loading={today.loading || page.loading} error={page.error || today.error} />
-      {m && (
-        <>
-          <p className="row">
-            <button className="quiet" disabled={year === 2000 && month === 1} onClick={() => step(-1)}>← previous</button>
-            <select aria-label="BS month" value={month} onChange={(e) => navigate(`/calendar/${year}/${e.target.value}`)}>
-              {NAMES.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}
-            </select>
-            <input aria-label="BS year" type="number" min="2000" max="2095" key={year} defaultValue={year} style={{ width: "6rem" }}
-              onBlur={goYear} onKeyDown={(e) => e.key === "Enter" && goYear(e)} />
-            <button className="quiet" onClick={() => navigate(`/calendar/${today.data?.bs.year}/${today.data?.bs.month}`)}>today</button>
-            <button className="quiet" disabled={year === 2095 && month === 12} onClick={() => step(1)}>next →</button>
-            <Source id={page.source} />
-          </p>
-          <p className="muted small">{m.days} days · {m.start_ad} to {m.end_ad}</p>
-          <Coverage value={m.coverage} />
-          <div className="month">
-            {DOW.map((d) => <div key={d} className="dow">{d}</div>)}
-            {Array.from({ length: (m.start_weekday + 1) % 7 }, (_, i) => <div key={`pad${i}`} />)}
-            {Array.from({ length: m.days }, (_, i) => {
-              const ad = addDays(m.start_ad, i);
-              const dow = (m.start_weekday + 1 + i) % 7;
-              const hs = holidayOn(ad);
-              const cls = ["day", dow === 6 ? "sat" : "", hs.some((h) => h.scope === "national") ? "holiday" : "", ad === todayAD ? "today" : ""].join(" ");
-              return (
-                <div key={ad} className={cls} title={hs.map((h) => h.name).join(", ")}>
-                  <span className="bs">{i + 1}</span><span className="ad">{Number(ad.slice(8))}</span>
-                  {hs.slice(0, 2).map((h) => <span key={h.id} className="tag">{h.name}</span>)}
-                </div>
-              );
-            })}
-          </div>
-          {m.holidays.length > 0 && (
-            <div className="scroll"><table style={{ marginTop: "1.5rem" }}>
-              <thead><tr><th>Recorded this month</th><th>BS</th><th>AD</th><th>For</th><th>Gazette line</th></tr></thead>
-              <tbody>{m.holidays.map((h) => (
-                <tr key={h.id + h.ad}><td>{h.name}{h.days > 1 ? ` (${h.days} days)` : ""}</td><td className="mono">{h.bs}</td><td className="mono">{h.ad}</td><td>{h.scope}</td><td className="ne small">{h.text}<p className="muted">{h.closure === false ? "Observance · " : ""}{h.review === "source_checked" ? `PDF p. ${h.source_page}` : "Needs source review"}</p></td></tr>
-              ))}</tbody>
-            </table></div>
-          )}
-          {!m.holidays.length && <p className="muted small">No recorded holidays in this month. <Link to="/data">Which years are covered?</Link></p>}
-        </>
+      <div className="line heading">
+        <h1>{t("Calendar", "पात्रो")}</h1>
+        <div className="switch">
+          {["BS", "AD"].map((s, i) => (
+            <button key={s} aria-pressed={adFirst === !!i} onClick={() => set(!!i)}>
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+      <section className="card sheet">
+        <div className="controls">
+          <button
+            onClick={() => step(-1)}
+            disabled={y === 2000 && m === 1}
+            aria-label={t("Previous month", "अघिल्लो महिना")}
+          >
+            <CaretLeft />
+          </button>
+          <select value={m} aria-label={t("BS month", "महिना")} onChange={(e) => move(y, +e.target.value)}>
+            {months.map((s, i) => (
+              <option key={s} value={i + 1}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <select value={y} aria-label={t("BS year", "वर्ष")} onChange={(e) => move(+e.target.value, m)}>
+            {Array.from({ length: 96 }, (_, i) => (
+              <option key={i} value={2000 + i}>
+                {n(2000 + i)}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() => step(1)}
+            disabled={y === 2095 && m === 12}
+            aria-label={t("Next month", "अर्को महिना")}
+          >
+            <CaretRight />
+          </button>
+          <button onClick={() => move(d.y, d.m)}>{t("Today", "आज")}</button>
+        </div>
+        <small className="range">
+          {fmt(a.start)} – {fmt(a.end)} {y >= 2084 && t(" · Provisional", " · अस्थायी")}
+        </small>
+        <div
+          style={{ touchAction: "pan-y pinch-zoom" }}
+          onTouchStart={(e) => {
+            touch.current = e.touches.length === 1 ? e.touches[0] : null;
+          }}
+          onTouchEnd={(e) => {
+            const v = touch.current,
+              b = e.changedTouches[0];
+            touch.current = null;
+            if (!v) return;
+            const dx = b.clientX - v.clientX;
+            if (Math.abs(dx) > 55 && Math.abs(dx) > 2 * Math.abs(b.clientY - v.clientY))
+              step(dx < 0 ? 1 : -1);
+          }}
+        >
+          <Grid {...{ y, m, adFirst, select }} selected={day} />
+        </div>
+        <div className="legend">
+          <span>{t("Today", "आज")}</span>
+          <span>{t("Public holiday", "सार्वजनिक बिदा")}</span>
+          <span>{t("Other record", "अन्य विवरण")}</span>
+        </div>
+      </section>
+      <div className="line heading">
+        <h2>{t("This month", "यो महिना")}</h2>
+        <Share />
+      </div>
+      {items.map((h) => (
+        <Holiday key={h.id} h={h} />
+      ))}
+      {!items.length && <p>{t("No holiday records for this month.", "यो महिनाको बिदा विवरण छैन।")}</p>}
+      <Coverage />
+      {day && day >= a.start && day <= a.end && convert(day) && (
+        <DayInfo key={day} day={day} close={() => setQ({}, { replace: true })} />
       )}
     </>
   );

@@ -1,40 +1,78 @@
 import { useState } from "react";
-import { fmt, todayISO, useParva } from "../api.js";
-import { Source, Status } from "../ui.jsx";
-
-export default function Convert() {
-  const [ad, setAd] = useState(todayISO());
-  const [bs, setBs] = useState("");
-  const [query, setQuery] = useState({ ad });
-  const result = useParva("/v1/convert", query);
-
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowRight, ArrowsLeftRight } from "@phosphor-icons/react";
+import { convert, latin } from "../dates";
+import { useL, Share } from "../ui";
+export function Converter({ compact = false }) {
+  const { t, bs, fmt, now } = useL(),
+    [q] = useSearchParams();
+  const [fromBS, set] = useState(q.has("bs")),
+    [ad, adSet] = useState(q.get("ad") || now),
+    [val, bsSet] = useState(q.get("bs") || convert(now).bs);
+  const out = convert(fromBS ? latin(val.trim()) : ad, fromBS);
+  function flip() {
+    if (out) {
+      adSet(out.ad);
+      bsSet(out.bs);
+    }
+    set(!fromBS);
+  }
   return (
-    <>
-      <h1>Convert</h1>
-      <div className="grid">
-        <form className="card" onSubmit={(e) => { e.preventDefault(); setQuery({ ad }); }}>
-          <h2>AD → BS</h2>
-          <div className="row"><input aria-label="Gregorian date" type="date" value={ad} onChange={(e) => setAd(e.target.value)} required /><button>Convert</button></div>
-        </form>
-        <form className="card" onSubmit={(e) => { e.preventDefault(); setQuery({ bs }); }}>
-          <h2>BS → AD</h2>
-          <div className="row">
-            <input aria-label="Bikram Sambat date" value={bs} onChange={(e) => setBs(e.target.value)} placeholder="2083-03-32" pattern="[0-9०-९]{4}-[0-9०-९]{1,2}-[0-9०-९]{1,2}" required />
-            <button>Convert</button>
-          </div>
-          <p className="small muted">Invalid dates (Baishakh 32, a 13th month) are refused, not rounded.</p>
-        </form>
+    <section className="card converter">
+      <div className="line">
+        <h2>{compact ? t("Quick conversion", "मिति रूपान्तरण") : t("Date converter", "मिति रूपान्तरण")}</h2>
+        <button className="quiet" onClick={flip} aria-label={t("Switch direction", "दिशा बदल्नुहोस्")}>
+          {fromBS ? "BS" : "AD"} <ArrowsLeftRight /> {fromBS ? "AD" : "BS"}
+        </button>
       </div>
-      <section className="card" style={{ marginTop: "1rem" }}>
-        <Status {...result} />
-        {result.data && (
-          <>
-            <div className="stat">{result.data.bs.text}<span className="ne">{result.data.bs.nepali}</span></div>
-            <p>{fmt(result.data.ad)} = {result.data.bs.month_name} {result.data.bs.day}, {result.data.bs.year} BS</p>
-            <p><Source id={result.source} /> <span className="small muted">month lengths for BS {result.data.bs.year} come from these sources</span></p>
-          </>
+      <label>
+        {fromBS ? t("Bikram Sambat date", "विक्रम संवत् मिति") : t("Gregorian date", "इस्वी संवत् मिति")}
+        {fromBS ? (
+          <input value={val} placeholder="2083-01-01" onChange={(e) => bsSet(e.target.value)} />
+        ) : (
+          <input type="date" value={ad} onChange={(e) => adSet(e.target.value)} />
         )}
-      </section>
-    </>
+      </label>
+      <div aria-live="polite">
+        {out ? (
+          <>
+            <strong>{fromBS ? fmt(out.ad, true) : bs(out)}</strong>
+            <small>
+              {fromBS ? out.ad : out.bs} · {t("BS", "वि.सं.")}{" "}
+              {out.y >= 2084 ? t("provisional", "अस्थायी") : t("calendar table", "पात्रो तालिका")}
+            </small>
+            <div className="line">
+              <Link className="row" to={"/calendar/" + out.y + "/" + out.m + "?date=" + out.ad}>
+                {t("Open calendar", "पात्रो खोल्नुहोस्")}
+                <ArrowRight />
+              </Link>
+              {!compact && <Share path={"/convert?" + (fromBS ? "bs=" + out.bs : "ad=" + out.ad)} />}
+            </div>
+          </>
+        ) : (
+          <p role="alert">
+            {t(
+              "Enter a valid date in YYYY-MM-DD format within BS 2000–2095.",
+              "वि.सं. २०००–२०९५ भित्रको सही मिति वर्ष-महिना-दिन ढाँचामा राख्नुहोस्।",
+            )}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+export default function Convert() {
+  const { t } = useL();
+  return (
+    <div className="narrow">
+      <Converter />
+      <p>
+        {t(
+          "Enter Nepali or English digits for BS dates. Conversion works offline.",
+          "विक्रम संवत् मिति नेपाली वा अङ्ग्रेजी अङ्कमा लेख्नुहोस्। रूपान्तरण अफलाइन पनि चल्छ।",
+        )}{" "}
+        <Link to="/data">{t("Data sources", "स्रोत")}</Link>
+      </p>
+    </div>
   );
 }
