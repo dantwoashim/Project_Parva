@@ -23,7 +23,7 @@ classifiers = [
 [project.optional-dependencies]
 astro = ["pyswisseph>=2.10,<3", "tzdata; sys_platform == 'win32'"]   # parva.astro / lunar / festivals
 api = ["parva-calendar[astro]", "fastapi>=0.135,<1", "uvicorn>=0.23,<1"]
-mcp = ["parva-calendar[api]", "mcp>=1.2,<2"]
+mcp = ["parva-calendar[api]", "mcp>=1.2,<3"]
 dev = ["parva-calendar[mcp]", "pytest>=8", "httpx>=0.27", "ruff>=0.15", "mypy>=1.11", "build>=1.2"]
 
 [project.scripts]
