@@ -113,7 +113,7 @@ def test_archive_bridge(monkeypatch):
         assert method == "GET" and "authorization" not in headers and "cookie" not in headers
         return httpx.Response(200, json={"ok": True}, headers={"set-cookie": "test=1"})
 
-    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "project-parva.onrender.com")
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "project-parva-qjzv.onrender.com")
     monkeypatch.setattr(httpx.AsyncClient, "request", fake)
     public = TestClient(create_app())
     result = public.get("/v3/api/calendar/convert?ad=2026-04-14", headers={"Authorization": "test", "Cookie": "test=1"})

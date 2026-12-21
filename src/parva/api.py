@@ -236,6 +236,7 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
     hosted = os.environ.get("RENDER_EXTERNAL_HOSTNAME") in {
         "project-parva.onrender.com",
         "project-parva-uzy1.onrender.com",
+        "project-parva-qjzv.onrender.com",
     }
     if os.getenv("PARVA_ARCHIVE_ROUTES", "1" if hosted else "0") == "1":
         from .compat import mount
