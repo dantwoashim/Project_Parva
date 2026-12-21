@@ -333,7 +333,7 @@ def _cached_upcoming_festivals_payload(
                             "conflicted"
                             if authority_conflict
                             else derive_support_tier(
-                                confidence="official" if dates.method == "override" else "computed",
+                                confidence=("official" if (override_info or {}).get("reviewed") else "estimated") if dates.method == "override" else "computed",
                                 quality_band="validated" if dates.method == "override" else "computed",
                             )
                         ),
@@ -502,6 +502,10 @@ def festival_detail_payload(
             fallback_used=dates.fallback_used,
             risk_mode=risk_mode,
         )
+        if dates.engine_path == "override":
+            risk["stability_score"] = None
+            if dates.support_tier == "authoritative":
+                risk["recommended_action"] = "See the annual notice for closure scope and any amendments."
         dates = dates.model_copy(update=risk)
 
     ritual_sequence = normalize_ritual_sequence(festival)

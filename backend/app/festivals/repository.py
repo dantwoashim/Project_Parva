@@ -28,11 +28,11 @@ from .models import (
 from .validation import validate_festival_catalog_rows
 
 
-def _festival_support_tier(method: str, authority_conflict: bool) -> str:
+def _festival_support_tier(method: str, authority_conflict: bool, reviewed: bool = False) -> str:
     if authority_conflict:
         return "conflicted"
     if method == "override":
-        return "authoritative"
+        return "authoritative" if reviewed else "estimated"
     if method == "estimated":
         return "estimated"
     return "computed"
@@ -123,6 +123,7 @@ def _authority_context(
         "authority_suggested_reason": info.get("suggested_reason"),
         "selection_policy": info.get("selection_policy") or authority_mode,
         "source_family": info.get("source_family"),
+        "reviewed": info.get("reviewed", False),
     }
 
 
@@ -605,7 +606,7 @@ class FestivalRepository:
                 authority_suggested_profile_id=authority["authority_suggested_profile_id"],
                 authority_suggested_start_date=authority["authority_suggested_start_date"],
                 authority_suggested_reason=authority["authority_suggested_reason"],
-                support_tier=_festival_support_tier(result.method, authority["authority_conflict"]),
+                support_tier=_festival_support_tier(result.method, authority["authority_conflict"], authority.get("reviewed", False)),
                 selection_policy=authority["selection_policy"],
                 source_family=authority["source_family"],
                 engine_path=result.method,

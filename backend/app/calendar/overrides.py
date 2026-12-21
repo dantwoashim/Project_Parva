@@ -97,6 +97,18 @@ def _load_overrides() -> Dict[str, Any]:
     _enrich_with_evaluation_rows(merged)
     _enrich_with_public_secondary_provider_records(merged)
     _enrich_with_secondary_provider_records(merged)
+    # Reconcile after enrichment so secondary sources cannot displace reviewed dates.
+    reviewed = json.loads(path.with_name("reviewed_dates.json").read_text(encoding="utf-8"))
+    for year, entries in reviewed.items():
+        for festival, (start, bs_year, page) in entries.items():
+            merged[year][festival] = {
+                "start": start,
+                "source": f"moha_pdf_{bs_year}",
+                "source_family": f"moha_pdf_{bs_year}",
+                "source_checked": True,
+                "notes": f"Ministry of Home Affairs {bs_year}, PDF page {page}",
+                "confidence": "official",
+            }
     _overrides_cache = merged
     return _overrides_cache
 
@@ -594,7 +606,13 @@ def get_festival_override_info(
                 f"Multiple authority candidates exist for this festival-year. "
                 f"The current public default selects {selected_start} from {chosen_source}."
             )
+    reviewed = bool(fest.get("source_checked")) and selected_start == fest.get("start")
+    if reviewed:
+        authority_note = selected.get("notes")
+    elif not authority_note:
+        authority_note = "Unverified legacy date. Check the annual notice before relying on it."
     return {
+        "reviewed": reviewed,
         "start": date.fromisoformat(start),
         "source": selected.get("source"),
         "source_family": selected.get("source_family"),

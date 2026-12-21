@@ -370,7 +370,7 @@ def build_festival_explain_payload(
         steps=structured_steps,
         provenance=build_provenance(festival_id=festival_id, year=target_year).model_dump(),
     )
-    confidence = "official" if date_result.method == "override" else "computed"
+    confidence = ("official" if (override_info or {}).get("reviewed") else "estimated") if date_result.method == "override" else "computed"
     authority_conflict = bool(override_info and int(override_info.get("candidate_count") or 1) > 1)
     rule_source_family = getattr(rule, "source", None) if rule else None
     explain_support_tier = (
