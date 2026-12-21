@@ -1,3 +1,0 @@
-"""
-Parva Backend Application
-"""

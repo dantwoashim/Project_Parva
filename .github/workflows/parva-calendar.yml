@@ -1,10 +1,10 @@
-name: Focused calendar
+name: Calendar checks
 
 on:
   push:
-    paths: ['parva-next/**', 'data/source_archive/moha/**', '.github/workflows/parva-calendar.yml']
+    branches: [main]
   pull_request:
-    paths: ['parva-next/**', 'data/source_archive/moha/**', '.github/workflows/parva-calendar.yml']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,15 +13,12 @@ jobs:
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: parva-next
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
         with:
           python-version: '3.11'
-      - run: python -m pip install -e '.[dev]'
+      - run: python -m pip install -e '.[dev]' nepali-datetime==1.0.8.5
       - run: python -m ruff check src tests tools
       - run: python -m ruff format --check src tests tools
       - run: python -m mypy
@@ -33,14 +30,14 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: parva-next/web
+        working-directory: web
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: parva-next/web/package-lock.json
+          cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
       - run: npm audit --audit-level=high

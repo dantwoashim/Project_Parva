@@ -1,23 +1,8 @@
-.venv export-ignore
-.venv311 export-ignore
-.playwright-cli export-ignore
-.verify_311_clean export-ignore
-.pytest_cache export-ignore
-.mypy_cache export-ignore
-.ruff_cache export-ignore
-frontend/node_modules export-ignore
-frontend/dist export-ignore
-output export-ignore
-backend/data/snapshots export-ignore
-backend/data/traces export-ignore
-backend/project_parva.egg-info export-ignore
-docs/public_beta/release_candidate_dossier.md export-ignore
-**/__pycache__ export-ignore
-*.pyc export-ignore
+*.webp binary
 *.pdf binary
 *.xlsx binary
-data/public/releases/*.json text eol=lf
-schemas/*.schema.json text eol=lf
-schemas/**/*.schema.json text eol=lf
-data/future_bs/raw_sources/** -diff -whitespace
-data/future_bs/witnesses/raw/** -diff -whitespace
+/data/** -text
+/research/** -text
+/src/** text eol=lf
+/web/** text=auto eol=lf
+/web/**/*.webp binary
