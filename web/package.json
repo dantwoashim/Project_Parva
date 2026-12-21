@@ -12,7 +12,7 @@
     "@fontsource-variable/geist": "5.3.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router-dom": "7.18.5"
+    "react-router-dom": "7.18.8"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "6.3.0",
