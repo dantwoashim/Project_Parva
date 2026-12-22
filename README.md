@@ -1,33 +1,49 @@
-# Project Parva
+# Parva
 
-[![Calendar checks](https://github.com/dantwoashim/Project_Parva/actions/workflows/parva-calendar.yml/badge.svg)](https://github.com/dantwoashim/Project_Parva/actions/workflows/parva-calendar.yml)
+[Open the calendar](https://prabinghimire1.com.np/) · [Convert a date](https://prabinghimire1.com.np/convert) · [Browse festivals](https://prabinghimire1.com.np/festivals) · [API docs](https://prabinghimire1.com.np/docs)
 
-[Data notes](docs/DATA.md) · [Research archive](research/README.md) · [Migration guide](docs/MIGRATION.md) · [Legacy platform](https://github.com/dantwoashim/Project_Parva/tree/legacy)
+Parva is a Nepali calendar you can use in English or Nepali. It shows Bikram Sambat (BS) and Gregorian (AD) dates side by side. Pick a day to see its tithi, check for holidays or share a link to that date.
 
-The Nepali calendar, with its sources.
+For Saraswati Puja in 2083 BS, the Ministry of Home Affairs lists a holiday for schools. If you're planning a visit to a government office, that entry alone won't tell you whether it's open.
 
-Parva converts Bikram Sambat and Gregorian dates, exposes recorded holidays, and reviews date files before import. An optional astronomy module calculates festival estimates and panchanga. The web interface and HTTP API use the same Python package.
+That's why Parva shows who each holiday covers and links back to the notice behind it. You can [filter the holiday list](https://prabinghimire1.com.np/holidays/2083) and add reviewed closures to your own calendar.
 
-## Scope
+## Where the dates come from
 
-| Capability | Evidence and limits |
-| --- | --- |
-| BS / AD conversion | Community month table for BS 2000–2095. Matches all 72 months in the preserved BS 2078–2083 reference fixture. Years from 2084 are provisional. |
-| Holiday records | Archived annual MoHA notices for BS 2078–2083. Coverage is partial in every year. |
-| Source review | BS 2083 records and BS 2082 Dashain/Tihar spans checked against PDF page images. Older rows retain their earlier review state. |
-| Working-day review | `true`, `false`, or `null` (unknown). Incomplete evidence never establishes a working day. Public offices observe Saturdays and, from [6 April 2026](https://daorasuwa.moha.gov.np/post/sa-lka-sa-ra-vajana-ka-b-tha-2), Sundays. The [2022 trial](https://kathmandupost.com/national/2022/06/06/government-rolls-back-sunday-holiday-rule) is included. Use `weekend=sat`, `sat-sun` or `fri-sat` for fixed schedules. Named holiday lists and exports exclude recurring weekends. |
-| Festival calculations | Astronomical estimates, compared with historical records where available. Historical agreement is not a forecast guarantee. |
-| Calendar subscription | Source-reviewed closures only. Observances and unreviewed rows are excluded. |
+**Date conversion** uses a community month table covering 2000–2095 BS. All 72 months from 2078 through 2083 match the [reference data](docs/DATA.md). Dates from 2084 onward are provisional.
 
-This is an independent reference, not a government publication or payroll authorization. Undated holidays, later amendments, local decisions and employer rules require separate review. In the current release, ordinary weekdays without a reviewed closure return **unknown**.
+**Public holidays** come from [annual Ministry of Home Affairs notices](data/source_archive/moha) for 2078–2083 BS. We've checked the 2083 entries and the 2082 Dashain and Tihar dates against the original pages. Coverage is still partial in every year.
 
-## Run locally
+**Festival dates** can come from a notice or an astronomical calculation. You can [compare the two](https://prabinghimire1.com.np/audit) to see where they differ. A calculation alone can't tell you when an office will close.
 
-Use Python 3.11+ and Node 22.12+ in a fresh environment. The older `parva-python` SDK also uses the `parva` import name; do not install both in one environment.
+### Is it a working day?
+
+Parva follows the public office schedule by default. Saturdays are weekly holidays. Sundays also count from [6 April 2026](https://daorasuwa.moha.gov.np/post/sa-lka-sa-ra-vajana-ka-b-tha-2), as well as during the [2022 trial](https://kathmandupost.com/national/2022/06/06/government-rolls-back-sunday-holiday-rule). The calendar marks regular weekends separately from the named holidays you can download.
+
+Try [Sunday, 27 December 2026](https://prabinghimire1.com.np/v1/working-day?ad=2026-12-27). The API returns `working: false`. On an ordinary weekday, you'll often see `working: null`. That means **unknown**. A missing entry in a partial list isn't enough to say an office will be open.
+
+Parva is an independent project. For payroll or a time-sensitive visit, check the latest local notice and your workplace's own schedule. If you use a fixed weekend, pass `weekend=sat`, `weekend=sat-sun` or `weekend=fri-sat` to the working-day endpoint.
+
+### What works offline?
+
+After your first online visit, you can browse the calendar, look up holiday records and convert dates offline. You'll still need a connection for festival calculations, panchanga, CSV checks and source documents. The offline cache excludes uploads and API responses.
+
+## Using Parva in a project
+
+You can [try a conversion in your browser](https://prabinghimire1.com.np/v1/convert?ad=2026-04-14) without installing anything. The API returns the result in `data`, along with its `source` and the package `version`.
+
+### Run the site locally
+
+Start in the repository root with Python 3.11+ and Node.js 22.12+. Use a fresh virtual environment because the older `parva-python` SDK also imports as `parva`.
 
 ```sh
 python -m venv .venv
-# Activate .venv using your shell's activation command.
+source .venv/bin/activate
+```
+
+In Windows PowerShell, replace the second line with `.\.venv\Scripts\Activate.ps1`. Once the environment is active, install the dependencies and build the site.
+
+```sh
 python -m pip install -e '.[dev]'
 cd web
 npm ci
@@ -36,39 +52,40 @@ cd ..
 uvicorn parva.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000`. API documentation is at `/docs`. For frontend development, run `npm run dev` in `web/`; Vite proxies `/v1` to the API on port 8000.
+Open [the calendar](http://127.0.0.1:8000) or [the local API docs](http://127.0.0.1:8000/docs). While editing the frontend, run `npm run dev` in `web/` in a second terminal. Vite forwards `/v1` requests to port 8000.
 
-The base package has no runtime dependencies. Install `.[astro]` for astronomy, `.[api]` for HTTP, or `.[mcp]` for the optional stdio adapter. The web build is separate from the Python wheel. Set `PARVA_WEB_DIST` when serving a build from another location.
+The base Python package has no runtime dependencies. Install `.[astro]` for astronomy, `.[api]` for HTTP or `.[mcp]` for the stdio adapter. The Python wheel ships separately from the web build. Set `PARVA_WEB_DIST` if you keep that build elsewhere.
+
+### Use the command line
+
+Both commands below give you the same Tuesday, the first day of 2083 BS.
 
 ```sh
 parva convert 2026-04-14
 parva convert 2083-01-01 --bs
+```
+
+You can also list national holidays or check a spreadsheet of BS dates.
+
+```sh
 parva holidays 2083 --scope national
 parva check dates.csv --column date --bs
 ```
 
-CSV review requires UTF-8, a header and explicit calendar selection: Gregorian by default, BS with `--bs` / `?bs=true`. Limits are 1 MiB and 10,000 rows. Scope values are validated; comma-separated scopes form a union with national holidays. `all` is for listing, not a working-day policy.
+The [browser CSV checker](https://prabinghimire1.com.np/review) and command line both accept UTF-8 files with a header row, up to 1 MiB and 10,000 rows. Dates default to Gregorian. For BS dates use `--bs` on the command line or `?bs=true` in the API.
 
-## Structure
+To include several groups, separate the scopes with commas. Parva includes national holidays automatically. Use `all` to browse every group. For working-day checks, choose the groups that apply to you.
 
-```text
-src/parva/
-  bs.py, fiscal.py       conversion and fiscal boundaries
-  holidays.py           source records and three-state decisions
-  review.py, ical.py     CSV review and calendar export
-  astro.py, lunar.py,
-  festivals.py          optional astronomical calculations
-  api.py, cli.py, mcp.py adapters
-  data/                 versioned records, source hashes, correction ledger
-web/src/                React pages, shared request helper and stylesheet
-tests/                  regression tests and preserved reference fixtures
-tools/                  data verification and quarantined legacy extraction
-docs/                   data review and migration notes
-```
+## Checking or correcting a date
 
-There is no database, job queue, plugin framework or separate service layer. Data corrections are explicit JSON changes with source references. HTTP responses use `{data, source, version}`; CSV results carry provenance per row.
+If a date looks wrong, start with the [data notes](docs/DATA.md) and the original notice. Include the BS year, PDF page and affected group when reporting a correction. Those details help distinguish a date error from a holiday that only applies in one place or community.
 
-## Verify
+The [Python package](src/parva) and [React frontend](web/src) read the same [calendar data](src/parva/data). Corrections go into the JSON records with a source reference. The [legacy importer](tools/import_legacy.py) can extract candidates into a new directory with `--output-dir`. Check the original page before accepting a transcription.
+
+<details>
+<summary>Run the tests and verify the archived notices</summary>
+
+Run these checks from the repository root with the development environment active.
 
 ```sh
 python -m ruff check src tests tools
@@ -79,22 +96,19 @@ python tools/verify_data.py --archive-root data/source_archive/moha
 python -m build
 cd web
 npm ci
+npm test
 npm run build
-npm audit --omit=dev
+npm audit --audit-level=high
 ```
 
-The data check verifies six archived PDF hashes, row conversions, source metadata, reviewed holiday endpoints, the 72-month reference fixture and every date in the conversion table. These checks establish consistency; they do not turn partial records into a complete holiday calendar. Source-review details are in [the data notes](docs/DATA.md).
+The data checks verify the six archived PDFs against their recorded hashes, check holiday dates and sources, and compare the month table with the 72-month reference. The frontend tests convert every supported date in both directions.
 
-`tools/import_legacy.py --output-dir <new-directory>` extracts candidates for review. It cannot overwrite the runtime source tree and rejects incomplete holiday spans. Do not promote OCR output without checking its source page.
+</details>
 
-## Research and migration
+## Earlier versions and research
 
-The original research, archived sources and frozen forecast artifacts remain outside this runtime. [Migration notes](docs/MIGRATION.md) identify the boundary. This package does not replace the published legacy API or SDK contracts in place.
+The [research archive](research/README.md) keeps the original studies and forecasts. The [legacy branch](https://github.com/dantwoashim/Project_Parva/tree/legacy) preserves the old platform as it was. Fixes for existing API clients go to [public-api](https://github.com/dantwoashim/Project_Parva/tree/public-api). If you're moving an integration, see the [migration guide](docs/MIGRATION.md).
 
-Licensed under [AGPL-3.0-or-later](LICENSE), consistent with the repository. Optional dependencies retain their own licenses.
+The [festival audit](docs/festival-audit.csv) compares 96 historical entries. Of the 17 we could check against reviewed notices, two needed corrections. Another 40 dates disagree with the available records or calculations. They remain open for review.
 
-## Calendar and installation
-
-The web build reads the same month tables and notices as the Python package. Build from a full repository checkout with Node 22.12 or later. Run `npm ci`, `npm test` and `npm run build` in `web/`. The test covers every supported day in both directions. After the first online visit over HTTPS, the calendar, holiday records and date converter work offline. Festival calculations, Panchanga, CSV checks and source documents still require a connection. The offline cache excludes API responses and uploads.
-
-The original [legacy snapshot](https://github.com/dantwoashim/Project_Parva/tree/legacy) stays frozen. The [public compatibility service](https://github.com/dantwoashim/Project_Parva/tree/public-api) applies corrections separately. The [festival audit](docs/festival-audit.csv) compares 95 stored entries and one additional resolved entry against available notice records or, where absent, calendar calculations. Of 17 matches to source-reviewed records, 2 needed correction. Another 40 differences need further source review. An unverified comparison alone cannot establish that either date is correct.
+[AGPL-3.0-or-later](LICENSE) · [Calendar checks](https://github.com/dantwoashim/Project_Parva/actions/workflows/parva-calendar.yml)
