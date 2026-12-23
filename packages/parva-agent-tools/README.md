@@ -1,5 +1,10 @@
 # Parva Agent Tools
 
+The optional `llamaindex` extra pulls in Pillow through `llama-index-core`.
+Until a release fixes [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9),
+install the base package in a fresh environment without that extra.
+The wrapper returns tool descriptors when LlamaIndex is absent.
+
 Safety-bound LangChain and LlamaIndex wrappers for Project Parva public temporal
 tools.
 

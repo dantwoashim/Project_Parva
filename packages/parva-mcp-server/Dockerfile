@@ -1,4 +1,4 @@
-FROM python:3.11.11-slim-bookworm
+FROM python:3.11-slim-bookworm
 
 LABEL org.opencontainers.image.source="https://github.com/dantwoashim/Project_Parva"
 LABEL org.opencontainers.image.description="Read-only MCP server for Project Parva Nepali temporal tools"

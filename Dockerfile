@@ -1,4 +1,4 @@
-FROM node:20.20.2-alpine3.22 AS frontend-builder
+FROM node:22-alpine AS frontend-builder
 WORKDIR /frontend
 
 COPY frontend/package.json frontend/package-lock.json ./
@@ -10,7 +10,7 @@ ENV VITE_API_BASE=${VITE_API_BASE}
 RUN npm run build
 
 
-FROM python:3.11.11-slim-bookworm
+FROM python:3.11-slim-bookworm
 WORKDIR /app
 
 ARG PARVA_DOWNLOAD_JPL_KERNEL=0
